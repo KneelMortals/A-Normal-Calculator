@@ -5,14 +5,44 @@ into an abstract syntax tree, evaluates that tree, and prints a clean result —
 with operator precedence, functions, constants and variables instead of a
 single row of buttons.
 
-No dependencies, no build tool, no framework. `javac` and `java` are enough.
+No dependencies, no build tool, no framework. A JDK and one command are
+enough.
 
-## Why it exists
+## Quick start
 
-The first version was two files that pushed numbers onto a stack and evaluated
-them left to right. It handled `2 + 3 * 4` incorrectly, and it could not tell
-you *where* an expression went wrong. This version fixes both problems by
-splitting the work into four stages that can each be tested on their own.
+### macOS and Linux
+
+```sh
+git clone https://github.com/KneelMortals/A-Normal-Calculator.git
+cd A-Normal-Calculator
+./run
+```
+
+### Windows
+
+```bat
+git clone https://github.com/KneelMortals/A-Normal-Calculator.git
+cd A-Normal-Calculator
+run.cmd
+```
+
+The launcher compiles the sources into `out/classes` and starts the
+calculator. Later runs reuse the compiled classes.
+
+To evaluate one expression and exit, pass it as an argument:
+
+```sh
+./run "2 + 3 * 4"
+# 14
+```
+
+## Requirements
+
+- macOS, Linux or Windows
+- A JDK 21 or newer — the source uses records, sealed interfaces and pattern
+  matching for `instanceof`
+
+If you do not have one, grab it from [Adoptium](https://adoptium.net/).
 
 ## What it does
 
@@ -29,40 +59,6 @@ splitting the work into four stages that can each be tested on their own.
 - **Scientific notation** — `2e3` is `2000`, `1.5e-2` is `0.015`.
 - **Errors that point at the problem** — the message repeats your input and
   puts a caret under the exact character that caused the failure.
-
-## Quick start
-
-```sh
-git clone https://github.com/KneelMortals/A-Normal-Calculator.git
-cd A-Normal-Calculator
-./build.sh
-```
-
-The script compiles the library, runs the test suite and writes
-`out/a-normal-calculator.jar`.
-
-```sh
-java -jar out/a-normal-calculator.jar "2 + 3 * 4"
-# 14
-
-java -jar out/a-normal-calculator.jar
-# A Normal Calculator 2.0.0
-# Type 'help' for the list of commands, 'exit' to leave.
-#
-# calc> 2 + 3 * 4
-#   = 14
-# calc> x = 5
-#   = 5
-# calc> x * 2
-#   = 10
-# calc> vars
-#   x = 5
-# calc> exit
-# Bye.
-```
-
-`--help` prints the full operator, function and constant list. `--version`
-prints the version.
 
 ## Examples
 
@@ -82,13 +78,25 @@ prints the version.
 | `x = 5` then `x * 2` | `10` | variables stay in scope |
 | `0.1 + 0.2` | `0.3` | the floating point noise is rounded away |
 
+## Commands
+
+| Command | Effect |
+| --- | --- |
+| `./run` | Start the interactive calculator |
+| `./run "2 + 3 * 4"` | Evaluate one expression and exit |
+| `help` | Show the commands of the interactive session |
+| `vars` | Show the variables in scope |
+| `history` | Show the expressions you entered |
+| `clear` | Forget the variables and the history |
+| `exit` | Leave the session |
+
 ## Errors
 
 ```sh
-$ java -jar out/a-normal-calculator.jar "1 / 0"
+$ ./run "1 / 0"
 Error: Division by zero
 
-$ java -jar out/a-normal-calculator.jar "2 @ 3"
+$ ./run "2 @ 3"
 Error: Unexpected character '@'
   2 @ 3
     ^
@@ -118,18 +126,6 @@ Evaluator ....... tree  -> value        (walks the tree, reads and writes the sc
 ResultFormatter  value -> text         (rounds the floating point noise away)
 ```
 
-| Stage | File | Responsibility |
-| --- | --- | --- |
-| Lexer | `Lexer.java` | turns the source into tokens, rejects unknown characters |
-| Parser | `Parser.java` | recursive descent, builds the immutable AST |
-| AST | `Node.java` | one sealed interface, one record per kind of node |
-| Evaluator | `Evaluator.java` | walks the tree, handles assignments and errors |
-| Scope | `Scope.java` | the variables that are currently in scope |
-| Built-ins | `Builtins.java` | the constants and the 30 functions |
-| Formatting | `ResultFormatter.java` | clean output instead of raw doubles |
-| Entry point | `CalculatorEngine.java` | the public API of the library |
-| CLI | `Main.java` | one-shot mode, interactive mode, error carets |
-
 The grammar the parser accepts:
 
 ```text
@@ -154,51 +150,25 @@ engine.evaluate("x = 5");
 double result = engine.evaluate("x * 2");   // 10
 ```
 
-## Tests
-
-The suite has no external dependency either — it is a plain Java class with
-its own assertions, and it exits with status 1 when something breaks.
-
-```sh
-./build.sh
-```
-
-```text
-==> Compiling the library
-==> Running the test suite
-...
-88 checks passed.
-```
-
-GitHub Actions runs the same script on every push to `main`, using the
-Temurin JDK 21.
-
-## Requirements
-
-- JDK 21 or newer (the source uses records, sealed interfaces and pattern
-  matching for `instanceof`).
-
 ## Project layout
 
 ```text
 A-Normal-Calculator/
-├── build.sh                       compile, test, package
-├── src/com/kneelmortals/calculator/
-│   ├── Lexer.java
-│   ├── Parser.java
-│   ├── Node.java
-│   ├── Evaluator.java
-│   ├── Scope.java
-│   ├── Builtins.java
-│   ├── ResultFormatter.java
-│   ├── CalculatorEngine.java
-│   ├── Main.java
-│   ├── Token.java
-│   ├── TokenType.java
-│   └── CalculationException.java
-├── src/test/com/kneelmortals/calculator/
-│   └── CalculatorTest.java
-└── .github/workflows/ci.yml
+├── run                              compile and start (macOS and Linux)
+├── run.cmd                          compile and start (Windows)
+└── src/com/kneelmortals/calculator/
+    ├── Lexer.java
+    ├── Parser.java
+    ├── Node.java
+    ├── Evaluator.java
+    ├── Scope.java
+    ├── Builtins.java
+    ├── ResultFormatter.java
+    ├── CalculatorEngine.java
+    ├── Main.java
+    ├── Token.java
+    ├── TokenType.java
+    └── CalculationException.java
 ```
 
 ## License

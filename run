@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Start A Normal Calculator on macOS or Linux.
+#
+# On first use this compiles the sources into ./out/classes and then starts
+# the calculator. Later runs reuse the compiled classes.
+#
+# Usage:
+#   ./run              start the interactive calculator
+#   ./run "2 + 3 * 4"  evaluate one expression and exit
+
+set -euo pipefail
+
+PROJECT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+OUT_DIR="$PROJECT_DIR/out"
+CLASSES="$OUT_DIR/classes"
+STAMP="$CLASSES/.build-stamp"
+MAIN_CLASS="com.kneelmortals.calculator.Main"
+
+if ! command -v javac >/dev/null 2>&1; then
+  echo "Error: the Java compiler (javac) was not found."
+  echo "Install a JDK 21 or newer from https://adoptium.net/ and try again."
+  exit 1
+fi
+
+if ! command -v java >/dev/null 2>&1; then
+  echo "Error: java was not found."
+  echo "Install a JDK 21 or newer from https://adoptium.net/ and try again."
+  exit 1
+fi
+
+needs_build=0
+if [ ! -f "$STAMP" ]; then
+  needs_build=1
+else
+  while IFS= read -r source; do
+    if [ "$source" -nt "$STAMP" ]; then
+      needs_build=1
+      break
+    fi
+  done < <(find "$PROJECT_DIR/src" -name '*.java')
+fi
+
+if [ "$needs_build" -eq 1 ]; then
+  echo "==> Compiling"
+  rm -rf "$CLASSES"
+  mkdir -p "$CLASSES"
+  find "$PROJECT_DIR/src" -name '*.java' > "$OUT_DIR/sources.txt"
+  javac -encoding UTF-8 -d "$CLASSES" @"$OUT_DIR/sources.txt"
+  touch "$STAMP"
+fi
+
+exec java -cp "$CLASSES" "$MAIN_CLASS" "$@"
